@@ -279,23 +279,7 @@ class HomeViewModel(
         }
     }
 
-    //Search
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery
 
-    val searchResults = _searchQuery
-        .flatMapLatest { query ->
-            if (query.isBlank()) {
-                flowOf(emptyList())
-            } else {
-                repository.search(userId, query)
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    fun updateSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
 }
 
 //--------------------SearchViewModel----------------------------
