@@ -57,51 +57,72 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.font.FontWeight
 //------TaskScreen-----------------
 @Composable
+// ประกาศว่า function นี้เป็น Composable ใช้สร้าง UI
 
 fun ActiveTaskScreen(
-    viewModel: HomeViewModel,
-    navController: NavController,
-    userId: Int,
-    padding: PaddingValues
+    viewModel: HomeViewModel, // ViewModel สำหรับจัดการข้อมูล Task
+    navController: NavController, // ใช้สำหรับควบคุมการเปลี่ยนหน้าจอ
+    userId: Int, // รับ userId ของผู้ใช้
+    padding: PaddingValues // padding ที่ส่งมาจาก Scaffold
 ) {
 
     val tasks by viewModel.activeTasks.collectAsState()
+    // ดึงรายการ task ที่ยังไม่เสร็จจาก ViewModel
+    // collectAsState() ทำให้ UI อัปเดตอัตโนมัติเมื่อข้อมูลเปลี่ยน
 
 
     LazyColumn (
         contentPadding = padding
+        // ใช้ LazyColumn แสดงรายการ task แบบเลื่อนขึ้นลงได้
     ) {
 
         items(tasks, key = { it.id }) { task ->
+            // วนลูปแสดง task ทีละรายการ
+            // ใช้ id เป็น key เพื่อให้ Compose จัดการ list ได้ดีขึ้น
 
             TaskCard(
-                task = task,
+                task = task, // ส่งข้อมูล task ไปแสดงใน Card
+
                 onChecked = { viewModel.completeTask(task) },
+                // เมื่อกด checkbox จะเรียก completeTask เพื่อ mark ว่าเสร็จแล้ว
+
                 onDelete = { viewModel.deleteTask(task) },
+                // เมื่อกดลบ จะเรียก ViewModel ลบ task
+
                 onDetail = {
                     navController.navigate("detail/${task.id}/$userId")
                 },
+                // เมื่อกดดูรายละเอียด จะไปหน้า detail พร้อมส่ง taskId
+
                 onEdit = {
                     navController.navigate("edit/${task.id}/$userId")
                 }
+                // เมื่อกดแก้ไข จะไปหน้า edit task
             )
         }
     }
 }
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskCard(
-    task: TaskEntity,
-    onChecked: () -> Unit,
-    onDelete: () -> Unit,
-    onDetail: () -> Unit,
-    onEdit: () -> Unit
+    task: TaskEntity, // ข้อมูล task
+    onChecked: () -> Unit, // function เมื่อกด checkbox
+    onDelete: () -> Unit, // function เมื่อลบ
+    onDetail: () -> Unit, // function เมื่อเปิดรายละเอียด
+    onEdit: () -> Unit // function เมื่อแก้ไข
 ) {
-    val offsetX = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
 
-    val maxSwipe = -320f   // 👈 ระยะเลื่อนให้เห็นปุ่มเต็ม ๆ
+    val offsetX = remember { Animatable(0f) }
+    // ใช้ Animatable เพื่อควบคุมตำแหน่งการเลื่อนของ Card (Swipe)
+
+    val scope = rememberCoroutineScope()
+    // ใช้ coroutine สำหรับ animation
+
+    val maxSwipe = -320f
+    // กำหนดระยะ swipe ซ้ายสูงสุด
+
 
     Box(
         modifier = Modifier
@@ -109,7 +130,7 @@ fun TaskCard(
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
 
-        // ปุ่มด้านหลัง
+        // ปุ่มด้านหลัง (Edit / Delete)
         Row(
             modifier = Modifier
                 .matchParentSize()
@@ -121,60 +142,87 @@ fun TaskCard(
             IconButton(
                 onClick = {
                     scope.launch { offsetX.animateTo(0f) }
+                    // เลื่อนการ์ดกลับตำแหน่งเดิม
+
                     onEdit()
+                    // เรียก function edit
                 }
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit"
+                    contentDescription = "Edit",
+                    tint = Color(0xFF6A0DAD)
                 )
             }
 
             Spacer(modifier = Modifier.width(16.dp))
+            // เว้นระยะระหว่างปุ่ม
 
             IconButton(
                 onClick = {
                     scope.launch { offsetX.animateTo(0f) }
+                    // เลื่อน card กลับตำแหน่งเดิม
+
                     onDelete()
+                    // เรียก function ลบ task
                 }
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete"
+                    contentDescription = "Delete",
+                    tint = Color(0xFFFF0000)
                 )
             }
         }
 
-        // 🟢 การ์ดด้านหน้า
+        // การ์ดด้านหน้า
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(16.dp), // กำหนดมุมโค้ง
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+            // กำหนดเงา card
+
             modifier = Modifier
                 .fillMaxWidth()
+
                 .offset { IntOffset(offsetX.value.toInt(), 0) }
+                // เลื่อนตำแหน่ง card ตามค่า offsetX (ใช้สำหรับ swipe)
+
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
+
                         onHorizontalDrag = { _, dragAmount ->
+                            // เมื่อผู้ใช้ลากนิ้ว
+
                             scope.launch {
                                 val newOffset = (offsetX.value + dragAmount)
                                     .coerceIn(maxSwipe, 0f)
+                                // จำกัดระยะ swipe
+
                                 offsetX.snapTo(newOffset)
+                                // อัปเดตตำแหน่ง card
                             }
                         },
+
                         onDragEnd = {
+                            // เมื่อปล่อยนิ้ว
+
                             scope.launch {
                                 if (offsetX.value < maxSwipe / 2) {
                                     offsetX.animateTo(maxSwipe)
+                                    // เปิดปุ่ม Edit/Delete
                                 } else {
                                     offsetX.animateTo(0f)
+                                    // ปิด swipe
                                 }
                             }
                         }
                     )
                 }
+
                 .clickable(enabled = offsetX.value == 0f) {
                     onDetail()
                 }
+            // ถ้าไม่ได้ swipe จะสามารถกดเปิดรายละเอียด
         ) {
 
             Row(
@@ -186,6 +234,7 @@ fun TaskCard(
                     checked = false,
                     onCheckedChange = { onChecked() }
                 )
+                // checkbox สำหรับ mark ว่า task เสร็จแล้ว
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -198,6 +247,7 @@ fun TaskCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
+                    // แสดงชื่อ task
 
                     Spacer(modifier = Modifier.height(6.dp))
 
@@ -206,6 +256,7 @@ fun TaskCard(
                     ) {
 
                         CategoryBadge(task.category)
+                        // แสดงหมวดหมู่
 
                         Spacer(modifier = Modifier.width(10.dp))
 
@@ -215,6 +266,7 @@ fun TaskCard(
                             modifier = Modifier.size(16.dp),
                             tint = Color.Gray
                         )
+                        // icon วันที่
 
                         Spacer(modifier = Modifier.width(4.dp))
 
@@ -223,6 +275,7 @@ fun TaskCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray
                         )
+                        // แสดงวันเวลา task
                     }
                 }
             }
@@ -265,20 +318,28 @@ fun CategoryBadge(category: String) {
 fun AddTaskFAB(viewModel: HomeViewModel) {
 
     var showDialog by remember { mutableStateOf(false) }
+    // state สำหรับควบคุมการแสดง dialog
 
     FloatingActionButton (
         onClick = { showDialog = true }
     ) {
         Icon(Icons.Default.Add, null)
     }
+    // ปุ่ม + สำหรับเพิ่ม task
 
     if (showDialog) {
         AddTaskDialog(
             onDismiss = { showDialog = false },
+            // ปิด dialog
+
             onSave = { title, category, note, date ->
                 viewModel.addTask(title, category, note, date)
+                // เรียก ViewModel เพื่อเพิ่ม task
+
                 showDialog = false
+                // ปิด dialog หลังบันทึก
             }
         )
     }
 }
+

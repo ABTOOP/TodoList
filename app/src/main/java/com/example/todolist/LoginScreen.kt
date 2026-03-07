@@ -48,32 +48,32 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun LoginScreen(
-    navController: NavController,
-    repository: TodoRepository
+    navController: NavController, //ใช้เปลี่ยนหน้า
+    repository: TodoRepository //ใช้เชื่อมกับ database ผ่าน ViewModel
 ) {
 
     val context = LocalContext.current
-    val viewModel = remember { LoginViewModel(repository) }
-    val errorMessage by viewModel.errorMessage.collectAsState()
+    val viewModel = remember { LoginViewModel(repository) } //สร้าง ViewModel และจำไว้ (ไม่สร้างใหม่ทุก recomposition)
+    val errorMessage by viewModel.errorMessage.collectAsState() //รับค่า error จาก ViewModel
 
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") } //เก็บค่า
     var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var passwordVisible by remember { mutableStateOf(false) } //ควบคุม show/hide password
 
-    Box(
+    Box( // latout หลัก
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF6F7F8))
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-
+        //card ของกล่อง login
         Card (
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             elevation = CardDefaults.cardElevation(12.dp)
         ) {
-
+        //Column จัดเรียงแนวตั้ง
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -81,7 +81,7 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                // 🔵 Logo
+                // Logo
                 Box(
                     modifier = Modifier
                         .size(72.dp)
@@ -94,7 +94,8 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.Default.FactCheck,
                         contentDescription = null,
-                        tint = Color(0xFF197FE6),
+                        tint = Color(0xFF6A0DAD
+                        ),
                         modifier = Modifier.size(40.dp)
                     )
                 }
@@ -130,12 +131,13 @@ fun LoginScreen(
                     label = { Text("Password") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
-                    visualTransformation =
+                    visualTransformation = // ซ่อนรหัสผ่าน
                         if (passwordVisible)
                             VisualTransformation.None
                         else
                             PasswordVisualTransformation(),
-                    trailingIcon = {
+
+                    trailingIcon = { //ปุ่มกดเปิด/ปิดการมองเห็นรหัสผ่าน
                         IconButton (onClick = {
                             passwordVisible = !passwordVisible
                         }) {
@@ -154,6 +156,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                //ถ้ามี error แสดงข้อความสีแดง
                 if (errorMessage.isNotEmpty()) {
                     Text(
                         text = errorMessage,
@@ -165,9 +168,9 @@ fun LoginScreen(
 
                 Button(
                     onClick = {
-                        viewModel.login(email, password) { user ->
-                            saveSession(context, user.id)
-                            navController.navigate("home/${user.id}") {
+                        viewModel.login(email, password) { user -> //กดแล้วเรียก login, ส่ง email/password ,ถ้าสำเร็จได้ user กลับมา
+                            saveSession(context, user.id) //บันทึก userId ลง SharedPreferences
+                            navController.navigate("home/${user.id}") { //เปลี่ยนหน้าไป home
                                 popUpTo("login") { inclusive = true }
                             }
                         }
@@ -177,7 +180,8 @@ fun LoginScreen(
                         .height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF197FE6)
+                        containerColor = Color(0xFF6A0DAD
+                        )
                     )
                 ) {
                     Text("Sign In", fontSize = 18.sp)
@@ -189,7 +193,8 @@ fun LoginScreen(
                     Text("Don't have an account? ")
                     Text(
                         text = "Sign Up",
-                        color = Color(0xFF197FE6),
+                        color = Color(0xFF6A0DAD
+                        ),
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable {
                             navController.navigate("signup")

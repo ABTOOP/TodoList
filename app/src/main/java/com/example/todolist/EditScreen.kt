@@ -33,22 +33,31 @@ import android.app.TimePickerDialog
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditTaskScreen(
-    navController: NavController,
-    repository: TodoRepository,
-    userId: Int,
-    taskId: Int
+    navController: NavController,      // ใช้สำหรับเปลี่ยนหน้าจอ (Navigation)
+    repository: TodoRepository,        // ใช้ติดต่อกับฐานข้อมูลผ่าน Repository
+    userId: Int,                       // id ของผู้ใช้ที่ login อยู่
+    taskId: Int                        // id ของ task ที่ต้องการแก้ไข
 ) {
 
+    // Coroutine scope สำหรับรันงาน async เช่น update database
     val scope = rememberCoroutineScope()
+
+    // ใช้ context สำหรับเรียก dialog เช่น DatePicker
     val context = LocalContext.current
 
+    // state เก็บข้อมูลของ task เพื่อแสดงในช่องกรอกข้อมูล
     var title by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var dateTime by remember { mutableStateOf("") }
 
+    // ทำงานครั้งแรกตอนที่หน้าจอถูกสร้าง
     LaunchedEffect(Unit) {
+
+        // ดึงข้อมูล task จาก database ตาม taskId
         val task = repository.getTaskById(taskId)
+
+        // ถ้ามี task ให้เอาข้อมูลมาใส่ใน state
         task?.let {
             title = it.title
             category = it.category
@@ -57,25 +66,31 @@ fun EditTaskScreen(
         }
     }
 
+    // Scaffold ใช้เป็น layout หลักของหน้าจอ
     Scaffold(
         topBar = {
+
+            // แถบด้านบน
             TopAppBar(title = { Text("Edit Task") })
         }
     ) { padding ->
 
+        // layout หลักของหน้าจอ
         Column(
             Modifier
                 .padding(padding)
                 .padding(16.dp)
         ) {
 
+            // ช่องแก้ไข Title
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it },
+                onValueChange = { title = it }, // update state เมื่อผู้ใช้พิมพ์
                 label = { Text("Title") },
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // ช่องแก้ไข Category
             OutlinedTextField(
                 value = category,
                 onValueChange = { category = it },
@@ -83,6 +98,7 @@ fun EditTaskScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // ช่องแก้ไข Note
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -92,24 +108,30 @@ fun EditTaskScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 🔥 Date & Time Picker
+            // ส่วนเลือกวันและเวลา
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
 
+                        // สร้าง calendar สำหรับใช้เป็นค่าเริ่มต้น
                         val calendar = java.util.Calendar.getInstance()
 
+                        // เปิด DatePickerDialog
                         DatePickerDialog(
                             context,
                             { _, year, month, day ->
 
+                                // เอาเวลาเริ่มต้นจาก calendar
                                 val hour = calendar.get(java.util.Calendar.HOUR_OF_DAY)
                                 val minute = calendar.get(java.util.Calendar.MINUTE)
 
+                                // เปิด TimePickerDialog หลังจากเลือกวันที่
                                 TimePickerDialog(
                                     context,
                                     { _, selectedHour, selectedMinute ->
+
+                                        // บันทึกวันและเวลาที่เลือก
                                         dateTime =
                                             "$day/${month + 1}/$year  $selectedHour:$selectedMinute"
                                     },
@@ -125,6 +147,8 @@ fun EditTaskScreen(
                         ).show()
                     }
             ) {
+
+                // แสดงวันที่และเวลาที่เลือก
                 Column(Modifier.padding(16.dp)) {
                     Text(
                         text = if (dateTime.isEmpty())
@@ -137,10 +161,16 @@ fun EditTaskScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // ปุ่ม Save สำหรับบันทึกการแก้ไข
             Button(
                 onClick = {
+
+                    // ใช้ coroutine เพื่อ update database
                     scope.launch {
+
                         repository.updateTask(
+
+                            // ส่งข้อมูล task ที่แก้ไขไป update
                             TaskEntity(
                                 id = taskId,
                                 userId = userId,
@@ -150,6 +180,8 @@ fun EditTaskScreen(
                                 dateTime = dateTime
                             )
                         )
+
+                        // กลับไปหน้าก่อนหน้า
                         navController.popBackStack()
                     }
                 },

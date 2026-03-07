@@ -17,7 +17,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // สร้าง instance ของ Room Database
         val db = AppDatabase.getDatabase(this)
+
+        // สร้าง Repository เพื่อใช้เชื่อม ViewModel กับ Database
         val repository = TodoRepository(db)
 
         setContent {
@@ -28,13 +31,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun TodoNavGraph(repository: TodoRepository) {
-
+    // สร้างตัวควบคุม navigation
     val navController = rememberNavController()
     val context = LocalContext.current
+    // ดึง userId จาก session (SharedPreferences)
     val userId = getSession(context)
 
     NavHost(
         navController = navController,
+
+        // ถ้ามี userId → ไปหน้า home
+        // ถ้าไม่มี → ไปหน้า login
         startDestination = if (userId != -1) "home/$userId" else "login"
     ) {
 
@@ -46,6 +53,7 @@ fun TodoNavGraph(repository: TodoRepository) {
             SignUpScreen(navController, repository)
         }
 
+        // รับค่า userId จาก route
         composable("home/{userId}") { backStackEntry ->
             val userId = backStackEntry.arguments
                 ?.getString("userId")?.toInt() ?: 0
@@ -63,10 +71,11 @@ fun TodoNavGraph(repository: TodoRepository) {
             EditTaskScreen(navController, repository, userId, taskId)
         }
 
+        //หน้า Detail (แบบกำหนด type ชัดเจน)
         composable(
             route = "detail/{taskId}/{userId}",
             arguments = listOf(
-                navArgument("taskId") { type = NavType.IntType },
+                navArgument("taskId") { type = NavType.IntType },//ระบุ type เป็น IntType ปลอดภัยกว่า
                 navArgument("userId") { type = NavType.IntType }
             )
         ) { backStackEntry ->

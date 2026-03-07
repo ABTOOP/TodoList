@@ -46,13 +46,22 @@ fun SignUpScreen(
     repository: TodoRepository
 ) {
 
+    // สร้าง coroutine scope สำหรับเรียก suspend function เช่น database
     val scope = rememberCoroutineScope()
 
+    // ตัวแปรเก็บค่า email ที่ผู้ใช้พิมพ์
     var email by remember { mutableStateOf("") }
+
+    // ตัวแปรเก็บ password
     var password by remember { mutableStateOf("") }
+
+    // ใช้ควบคุมการแสดง/ซ่อน password
     var passwordVisible by remember { mutableStateOf(false) }
+
+    // ตัวแปรเก็บข้อความ error เช่น password สั้นเกิน
     var error by remember { mutableStateOf("") }
 
+    // กล่องหลักของหน้าจอ
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -61,12 +70,14 @@ fun SignUpScreen(
         contentAlignment = Alignment.Center
     ) {
 
+        // Card คือกล่อง UI
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             elevation = CardDefaults.cardElevation(12.dp)
         ) {
 
+            // Column ใช้จัดเรียง component ในแนวตั้ง
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -74,7 +85,7 @@ fun SignUpScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                // 🔵 Logo
+                // Logo
                 Box(
                     modifier = Modifier
                         .size(72.dp)
@@ -84,20 +95,25 @@ fun SignUpScreen(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
+
+                    // Icon สมัครสมาชิก
                     Icon(
                         imageVector = Icons.Default.PersonAdd,
                         contentDescription = null,
-                        tint = Color(0xFF197FE6),
+                        tint = Color(0xFF6A0DAD
+                        ),
                         modifier = Modifier.size(40.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+
                 Text(
                     text = "Create Account",
                     style = MaterialTheme.typography.headlineMedium
                 )
+
 
                 Text(
                     text = "Start organizing your tasks",
@@ -106,10 +122,10 @@ fun SignUpScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // 🔹 Email
+                // 🔹 ช่องกรอก Email
                 OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
+                    value = email, // ค่าปัจจุบันของ email
+                    onValueChange = { email = it }, // เมื่อผู้ใช้พิมพ์ค่าใหม่
                     label = { Text("Email") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
@@ -118,18 +134,22 @@ fun SignUpScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Password
+                // ช่องกรอก Password
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = { Text("Password") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
+
+                    // ซ่อน password
                     visualTransformation =
                         if (passwordVisible)
                             VisualTransformation.None
                         else
                             PasswordVisualTransformation(),
+
+                    // ปุ่มเปิด/ปิดการมองเห็น password
                     trailingIcon = {
                         IconButton(onClick = {
                             passwordVisible = !passwordVisible
@@ -149,6 +169,7 @@ fun SignUpScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // แสดง error ถ้ามี
                 if (error.isNotEmpty()) {
                     Text(
                         text = error,
@@ -158,22 +179,29 @@ fun SignUpScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // 🔵 Sign Up Button
+                // ปุ่มสมัครสมาชิก
                 Button(
                     onClick = {
+
+                        // ใช้ coroutine เพื่อเรียก database
                         scope.launch {
 
+                            // ตรวจสอบ email ต้องมี @
                             if (!email.contains("@")) {
                                 error = "Email must contain @"
                                 return@launch
                             }
 
+                            // ตรวจสอบ password ต้อง >= 6 ตัว
                             if (password.length < 6) {
                                 error = "Password must be at least 6 characters"
                                 return@launch
                             }
 
+                            // เรียก repository เพื่อบันทึก user ลง database
                             repository.register(email, password)
+
+                            // กลับไปหน้า login
                             navController.popBackStack()
                         }
                     },
@@ -181,8 +209,11 @@ fun SignUpScreen(
                         .fillMaxWidth()
                         .height(56.dp),
                     shape = RoundedCornerShape(16.dp),
+
+                    // สีปุ่ม
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF197FE6)
+                        containerColor = Color(0xFF6A0DAD
+                        )
                     )
                 ) {
                     Text("Sign Up", fontSize = 18.sp)
@@ -190,13 +221,21 @@ fun SignUpScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                // ลิงก์กลับไปหน้า login
                 Row {
+
+
                     Text("Already have an account? ")
+
+                    // ปุ่ม Sign In
                     Text(
                         text = "Sign In",
-                        color = Color(0xFF197FE6),
+                        color = Color(0xFF6A0DAD
+                        ),
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable {
+
+                            // กลับไปหน้า login
                             navController.popBackStack()
                         }
                     )
